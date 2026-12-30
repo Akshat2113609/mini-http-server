@@ -67,27 +67,57 @@ int main(){
 
     // recieve the data
     char receiveBuffer[200] = "";
-    int recBytes = recv(acceptSocket,receiveBuffer,200,0);
+    int recBytes = recv(acceptSocket,receiveBuffer,sizeof(receiveBuffer)-1,0);
     if(recBytes<0){
         cerr << "Client sending error: " << WSAGetLastError() <<endl;
         return 1;
     }
     else{
-        cout << "message recieved successfully! " << receiveBuffer <<endl;
+        cout << "message recieved successfully! "<<endl;
+    }
+    stringstream ss(receiveBuffer);
+    string method;
+    string path;
+    string version;
+    ss >> method >> path >> version;
+    cout << "method is: " << method <<endl;
+    cout << "path is: " << path <<endl;
+    cout << "version is: " << version <<endl;
+
+    string body;
+    int statusCode = 200;
+    string statusText = "OK";
+    if(method == "GET"){
+        if(path == "/"){
+            body = "Hello from C++ server!";
+        }
+        else if(path == "/health"){
+            body = "Server is healthy!";
+        }
+        else if(path == "/about"){
+            body = "A small c++ server";
+        }
+        else{
+            body = "Page not found!";
+            statusCode = 404;
+            statusText = "Not Found!";
+        }
     }
 
-    // send message to client
-    char servermessage[200] = "client connected!";
-    int byte = send(acceptSocket,servermessage,strlen(servermessage),0);
-    if(byte == SOCKET_ERROR){
-        cerr << "Send() failed: " << WSAGetLastError() << "\n";
-        closesocket(acceptSocket);
-        WSACleanup();
-        return 1;
-    }
-    else{
-        cout << " server message send successfully !" <<endl;
-    }
+    string servermessage = "HTTP/1.1 " + to_string(statusCode) + " " + statusText + "\r\n" +
+    "Content-Type: text/plain\r\n" +
+    "Content-Length: " + to_string(body.size()) + "\r\n" +
+    "Connection: close\r\n" +
+    "\r\n" +
+    body;
+
+    int byte = send(acceptSocket,servermessage.c_str(),static_cast<int>(servermessage.size()),0);
+            if(byte == SOCKET_ERROR){
+                cerr << "Send() failed: " << WSAGetLastError() << "\n";
+                closesocket(acceptSocket);
+                WSACleanup();
+                return 1;
+            }
 
     closesocket(soc);
     WSACleanup();

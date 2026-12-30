@@ -37,9 +37,14 @@ int main(){
         cout << "connect() done!" <<endl;
     }
     // send message to server
-    char message[200];
-    cin >> message;
-    int byte = send(clientSoc,message,strlen(message),0);
+    // char message[200];
+    // cin >> message;
+    const string request =
+    "GET /about HTTP/1.1\r\n"
+    "Host: localhost:8080\r\n"
+    "Connection: close\r\n"
+    "\r\n";
+    int byte = send(clientSoc, request.c_str(), static_cast<int>(request.size()), 0);
     if(byte == SOCKET_ERROR){
         cerr << "Send() failed: " << WSAGetLastError() << "\n";
         closesocket(clientSoc);
