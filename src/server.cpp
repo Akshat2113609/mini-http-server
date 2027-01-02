@@ -4,6 +4,33 @@
 #include "http_request.h"
 using namespace std;
 
+
+bool sendAll(SOCKET clientSocket, const std::string& data) {
+    
+    int expectedBytes = static_cast<int>(data.size());
+    int totalSent = 0;
+    while(totalSent < expectedBytes){
+        int remainingBytes = expectedBytes - totalSent;
+        int byte = send(
+            clientSocket,
+            data.c_str()+totalSent,
+            remainingBytes,
+            0
+        );
+
+        if (byte == SOCKET_ERROR) {
+            cerr << "Send failed: " << WSAGetLastError() << endl;
+            return false;
+        }
+        else if(byte == 0){
+            cout << "No data to send!"<<endl;
+            return false;
+        }
+        totalSent+=byte;
+        cout << "totalSent: "<<totalSent<<endl;
+    }
+        return true;
+}
 int main(){
     // init the Winsock library
     WSADATA wsaData ;
@@ -113,27 +140,10 @@ int main(){
         "Connection: close\r\n" +
         "\r\n" +
         body;
-
-        int expectedBytes = static_cast<int>(servermessage.size());
-
-        cout << "\nSending response..." << endl;
-        cout << "Expected bytes: " << expectedBytes << endl;
-
-        int byte = send(
-            acceptSocket,
-            servermessage.c_str(),
-            expectedBytes,
-            0
-        );
-
-        if (byte == SOCKET_ERROR) {
+        if(!sendAll(acceptSocket,servermessage.c_str())){
             cerr << "Send failed: " << WSAGetLastError() << endl;
         }
-        else {
-            cout << "Successfully sent: " << byte << " bytes" << endl;
-        }
-
-                closesocket(acceptSocket);
+        closesocket(acceptSocket);
     }
 
 
